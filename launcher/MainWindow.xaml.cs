@@ -1,4 +1,5 @@
-﻿using System;
+
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -110,14 +111,14 @@ namespace launcher
 
         List<Option> archOptions = new List<Option>
         {
-                new Option{ Name = "32-bit", Value = "32" },
-                new Option{ Name = "64-bit", Value = "64" },
+            new Option{ Name = "32-bit", Value = "32" },
+            new Option{ Name = "64-bit", Value = "64" },
         };
 
         Option[] rendererOptions = new Option[]
         {
-                new Option{ Name = "DirectX 9", Value = "dx9" },
-                new Option{ Name = "DirectX 10", Value = "dx10" },
+            new Option{ Name = "DirectX 9", Value = "dx9" },
+            new Option{ Name = "DirectX 10", Value = "dx10" },
         };
 
         public MainWindow()
@@ -131,14 +132,17 @@ namespace launcher
             architecture.ItemsSource = archOptions;
             architecture.DisplayMemberPath = "Name";
             architecture.SelectedValuePath = "Value";
+
             renderer.ItemsSource = rendererOptions;
             renderer.DisplayMemberPath = "Name";
             renderer.SelectedValuePath = "Value";
+
             installContext.ItemsSource = contextOptions;
             installContext.DisplayMemberPath = "Name";
             installContext.SelectedValuePath = "Value";
 
             bool selectedArch = false, selectedRenderer = false, selectedContext = false;
+
             foreach (Option option in archOptions)
             {
                 if (option.Value == settings.architecture)
@@ -148,6 +152,7 @@ namespace launcher
                     break;
                 }
             }
+
             foreach (Option option in rendererOptions)
             {
                 if (option.Value == settings.renderer)
@@ -157,6 +162,7 @@ namespace launcher
                     break;
                 }
             }
+
             foreach (Option option in contextOptions)
             {
                 if (settings.context != null && option.Value == settings.context)
@@ -223,12 +229,13 @@ namespace launcher
                 if (isWow64)
                 {
                     instPath.Text = "C:\\Program Files (x86)\\Electronic Arts\\Crytek\\Crysis";
-                } else
+                }
+                else
                 {
                     instPath.Text = "C:\\Program Files\\Electronic Arts\\Crytek\\Crysis";
                 }
             }
-            
+
             validInstallPath = VerifyFolder(instPath?.Text);
 
             instProgress.Visibility = Visibility.Hidden;
@@ -236,11 +243,13 @@ namespace launcher
             instHelper3.Visibility = Visibility.Hidden;
             instHelper2.Visibility = Visibility.Hidden;
             instHelper1.Visibility = Visibility.Hidden;
+
             isWow64 = util.InternalCheckIsWow64();
 
             string[] args = Environment.GetCommandLineArgs();
 
-            globalTimer.Tick += new EventHandler(async (s, e) => {
+            globalTimer.Tick += new EventHandler(async (s, e) =>
+            {
                 await UpdateOnlineMessage();
             });
 
@@ -275,8 +284,12 @@ namespace launcher
                 {
                     string path = args[2];
                     string shortcut = args[3];
+
                     createShortcutCheckbox.IsChecked = shortcut == "1";
-                    if (path.EndsWith("\\")) path = path.Substring(0, path.Length - 1);
+
+                    if (path.EndsWith("\\"))
+                        path = path.Substring(0, path.Length - 1);
+
                     if (VerifyFolder(path))
                     {
                         installPath = args[2];
@@ -288,9 +301,15 @@ namespace launcher
 
             string master = await GetMaster();
 
-            if(master == null)
+            if (master == null)
             {
-                MessageBox.Show("Couldn't find any suitable master server, please consider contacting community", "Internet error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Couldn't find any suitable master server, please consider contacting community",
+                    "Internet error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 Close();
                 return;
             }
@@ -299,23 +318,31 @@ namespace launcher
             {
                 var t_loggedIn = FetchProfile();
                 var t_onlineStatus = UpdateOnlineMessage();
+
                 await Task.WhenAll(new Task[] { t_loggedIn, t_onlineStatus });
             }
-
             catch (Exception)
             {
-                MessageBox.Show("Couldn't fetch latest information from server, please try again later", "Internet error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Couldn't fetch latest information from server, please try again later",
+                    "Internet error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 Close();
                 return;
             }
-            
+
             needsUpdate = CheckFiles(".\\");
             installed = File.Exists(updateFiles[0].path);
+
             if (installed)
             {
                 installPath = Directory.GetCurrentDirectory();
                 instPath.Text = installPath;
             }
+
             mainButton.IsEnabled = true;
             instProgress.Value = 0;
             instProgress.Visibility = Visibility.Visible;
@@ -324,6 +351,7 @@ namespace launcher
             instPath.PreviewMouseLeftButtonUp += OnPromptFolder;
 
             UpdateUI();
+
             loadingGrid.Visibility = Visibility.Hidden;
             loadedGrid.Visibility = Visibility.Visible;
 
@@ -337,7 +365,10 @@ namespace launcher
         {
             try
             {
-                string response = await util.GET(ToEndpoint(master) + "/api/mirror?context=" + installContext.SelectedValue);
+                string response = await util.GET(
+                    ToEndpoint(master) + "/api/mirror?context=" + installContext.SelectedValue
+                );
+
                 return DeserializeXml<MirrorResponse>(response);
             }
             catch (Exception)
@@ -349,39 +380,53 @@ namespace launcher
         async Task<string> GetMaster(List<string> candidates)
         {
             List<Task<MirrorResponse>> responses = new List<Task<MirrorResponse>>();
-            foreach(string candidate in candidates)
+
+            foreach (string candidate in candidates)
             {
                 responses.Add(NoThrowGetFileList(candidate));
             }
+
             await Task.WhenAll(responses.ToArray());
+
             int i = 0;
-            foreach(var task in responses)
+
+            foreach (var task in responses)
             {
-                if(task.Result != null)
+                if (task.Result != null)
                 {
                     updateFiles = task.Result.files.ToList();
                     return candidates[i];
                 }
+
                 i++;
             }
+
             return null;
         }
 
         async Task<string> GetMaster()
         {
-            if (knownMaster != null) return knownMaster;
+            if (knownMaster != null)
+                return knownMaster;
+
             List<string> candidates = new List<string>();
             candidates.Add("crymp.net");
+
             if (File.Exists("masters.txt"))
             {
                 candidates = File.ReadAllLines("masters.txt")
                     .Select(x => x.Trim())
                     .Where(x => x.Length > 0)
                     .ToList();
-            } else {
+            }
+            else
+            {
                 try
                 {
-                    string fallback = await util.GET("https://raw.githubusercontent.com/ccomrade/crymp-client/master/masters.txt");
+                    string fallback = await util.GET(
+                        "https://raw.githubusercontent.com/ccomrade/crymp-client/master/masters.txt"
+                    );
+
                     candidates = fallback.Split('\n')
                         .Select(x => x.Trim())
                         .Where(x => x.Length > 0)
@@ -391,11 +436,14 @@ namespace launcher
                 {
                 }
             }
+
             string master = await GetMaster(candidates);
-            if(master != null)
+
+            if (master != null)
             {
                 knownMaster = master;
             }
+
             return master;
         }
 
@@ -408,45 +456,77 @@ namespace launcher
         {
             if (needsUpdate)
             {
-                bool createShortcut = createShortcutCheckbox.IsChecked != null && createShortcutCheckbox.IsChecked == true;
+                bool createShortcut =
+                    createShortcutCheckbox.IsChecked != null &&
+                    createShortcutCheckbox.IsChecked == true;
+
                 mainButton.IsEnabled = false;
                 mainButton.Content = installed ? "Updating" : "Installing";
+
                 instProgress.Visibility = Visibility.Visible;
                 instPath.Visibility = Visibility.Hidden;
+
                 instHelper1.Visibility = Visibility.Hidden;
                 instHelper2.Visibility = Visibility.Hidden;
-                instHelper3.Content = installed ? "Updating, please wait" : "Installing, please wait";
+
+                instHelper3.Content = installed
+                    ? "Updating, please wait"
+                    : "Installing, please wait";
+
                 instHelper3.Visibility = Visibility.Visible;
 
                 createShortcutCheckbox.IsEnabled = false;
                 createShortcutCheckbox.Visibility = Visibility.Hidden;
+
                 var writable = util.TestWriteability(installPath);
+
                 if (!writable)
                 {
-                    util.ElevateProcess(Process.GetCurrentProcess(), installPath, createShortcut);
+                    util.ElevateProcess(
+                        Process.GetCurrentProcess(),
+                        installPath,
+                        createShortcut
+                    );
                 }
+
                 string gameFolder = Path.Combine(installPath, "Game");
+
                 if (Directory.Exists(gameFolder))
                 {
                     if (!util.StripRights(gameFolder))
                     {
-                        MessageBox.Show("Failed to strip rights for Game folder", "Installer error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(
+                            "Failed to strip rights for Game folder",
+                            "Installer error",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Error
+                        );
                     }
                 }
+
                 installContext.IsEnabled = false;
-                var updateResult = await UpdateFiles(installPath, (double progress) =>
-                {
-                    instProgress.Value = (int)(100.0 * progress);
-                    return true;
-                }, !installed && createShortcut);
+
+                var updateResult = await UpdateFiles(
+                    installPath,
+                    (double progress) =>
+                    {
+                        instProgress.Value = (int)(100.0 * progress);
+                        return true;
+                    },
+                    !installed && createShortcut
+                );
+
                 installContext.IsEnabled = true;
+
                 if (updateResult)
                 {
                     needsUpdate = false;
                     installed = true;
                 }
+
                 mainButton.IsEnabled = true;
                 createShortcutCheckbox.IsEnabled = true;
+
                 UpdateUI();
             }
             else
@@ -459,12 +539,21 @@ namespace launcher
         {
             try
             {
-                var online = await util.GET(ToEndpoint(knownMaster) + "/api/online?xml");
+                var online = await util.GET(
+                    ToEndpoint(knownMaster) + "/api/online?xml"
+                );
+
                 onlineStatus = DeserializeXml<OnlineStatus>(online);
+
                 var n = onlineStatus.online;
-                if (n == 0) activeStatus.Content = "No players active right now";
-                else if (n == 1) activeStatus.Content = "1 player active right now";
-                else activeStatus.Content = n + " players active right now";
+
+                if (n == 0)
+                    activeStatus.Content = "No players active right now";
+                else if (n == 1)
+                    activeStatus.Content = "1 player active right now";
+                else
+                    activeStatus.Content = n + " players active right now";
+
                 return true;
             }
             catch (Exception)
@@ -475,26 +564,35 @@ namespace launcher
 
         void LoadSettings()
         {
-            string parent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sfwcl");
+            string parent = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "sfwcl"
+            );
+
             string path = Path.Combine(parent, "launcher.xml");
+
             if (!Directory.Exists(parent))
             {
                 Directory.CreateDirectory(parent);
             }
+
             if (File.Exists(path))
             {
                 try
                 {
                     XmlSerializer ser = new XmlSerializer(settings.GetType());
+
                     using (FileStream fs = File.OpenRead(path))
                     {
                         settings = (Settings)ser.Deserialize(fs);
                     }
-                } catch(Exception)
+                }
+                catch (Exception)
                 {
                     SaveSettings();
                 }
-            } else
+            }
+            else
             {
                 SaveSettings();
             }
@@ -502,14 +600,21 @@ namespace launcher
 
         void SaveSettings()
         {
-            string parent = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sfwcl");
+            string parent = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "sfwcl"
+            );
+
             string path = Path.Combine(parent, "launcher.xml");
+
             if (!Directory.Exists(parent))
             {
                 Directory.CreateDirectory(parent);
             }
+
             XmlSerializer ser = new XmlSerializer(settings.GetType());
-            using(FileStream fs = File.Create(path))
+
+            using (FileStream fs = File.Create(path))
             {
                 using (StreamWriter sw = new StreamWriter(fs))
                 {
@@ -531,10 +636,51 @@ namespace launcher
             Close();
         }
 
+        // NEW: Launch CryMP Editor
+        void OnEditorButtonClick(object sender, RoutedEventArgs e)
+        {
+            string editorPath = Path.Combine(
+                installPath,
+                "CryMP-Editor64.exe"
+            );
+
+            if (!File.Exists(editorPath))
+            {
+                MessageBox.Show(
+                    "CryMP-Editor64.exe was not found in your Crysis folder!",
+                    "Editor not found",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
+                return;
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = editorPath,
+                    WorkingDirectory = installPath,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Failed to launch the editor:\n" + ex.Message,
+                    "Editor error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+            }
+        }
+
         void OnPromptFolder(object sender, RoutedEventArgs e)
         {
             PromptFolder();
         }
+
         void OnViewChangelog(object sender, RoutedEventArgs e)
         {
             Process.Start("https://github.com/ccomrade/crymp-client/releases");
@@ -550,60 +696,99 @@ namespace launcher
             try
             {
                 bool result = await Login();
+
                 if (!result)
                 {
-                    MessageBox.Show("Entered information is incorrect", "Log-in", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(
+                        "Entered information is incorrect",
+                        "Log-in",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error
+                    );
+
                     return false;
-                } else
+                }
+                else
                 {
                     return await FetchProfile();
                 }
             }
             catch (Exception)
             {
-                MessageBox.Show("Failed to connect server in order to verify log-in, try again later", "Internet error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Failed to connect server in order to verify log-in, try again later",
+                    "Internet error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 return false;
             }
         }
 
         async Task<bool> FetchProfile()
         {
-            if(settings.handle == null || settings.token == null)
+            if (settings.handle == null || settings.token == null)
             {
                 loginScreen.Visibility = Visibility.Visible;
                 accountScreen.Visibility = Visibility.Hidden;
                 return false;
             }
+
             try
             {
                 string master = await GetMaster();
                 string nickname = settings.handle;
-                if(nickname.IndexOf(":") != -1)
+
+                if (nickname.IndexOf(":") != -1)
                 {
                     string[] parts = nickname.Split(':');
+
                     if (parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 1)
                     {
                         master = parts[0];
                         nickname = parts[1];
                     }
                 }
-                string info = await util.GET(ToEndpoint(master) + "/api/profile?xml&a=" + HttpUtility.UrlEncode(nickname) + "&b=" + HttpUtility.UrlEncode(settings.token));
-                if(info == "FAIL")
+
+                string info = await util.GET(
+                    ToEndpoint(master) +
+                    "/api/profile?xml&a=" +
+                    HttpUtility.UrlEncode(nickname) +
+                    "&b=" +
+                    HttpUtility.UrlEncode(settings.token)
+                );
+
+                if (info == "FAIL")
                 {
                     loginScreen.Visibility = Visibility.Visible;
                     accountScreen.Visibility = Visibility.Hidden;
                     return false;
                 }
+
                 XmlSerializer ser = new XmlSerializer(accountInfo.GetType());
-                accountInfo = (AccountInfo)ser.Deserialize(new MemoryStream(Encoding.UTF8.GetBytes(info)));
+
+                accountInfo = (AccountInfo)ser.Deserialize(
+                    new MemoryStream(Encoding.UTF8.GetBytes(info))
+                );
+
                 accountKills.Content = accountInfo.kills.ToString();
                 accountDeaths.Content = accountInfo.deaths.ToString();
-                accountTime.Content = (accountInfo.playedTime / 3600) + " hours, " + (accountInfo.playedTime / 60 % 60) + " minutes";
+
+                accountTime.Content =
+                    (accountInfo.playedTime / 3600) +
+                    " hours, " +
+                    (accountInfo.playedTime / 60 % 60) +
+                    " minutes";
+
                 accountName.Content = accountInfo.display;
+
                 loginScreen.Visibility = Visibility.Hidden;
                 accountScreen.Visibility = Visibility.Visible;
+
                 return true;
-            } catch(Exception)
+            }
+            catch (Exception)
             {
                 loginScreen.Visibility = Visibility.Visible;
                 accountScreen.Visibility = Visibility.Hidden;
@@ -620,7 +805,9 @@ namespace launcher
         {
             settings.handle = null;
             settings.token = null;
+
             SaveSettings();
+
             loginScreen.Visibility = Visibility.Visible;
             accountScreen.Visibility = Visibility.Hidden;
         }
@@ -631,40 +818,55 @@ namespace launcher
             {
                 rightPanelInstall.Visibility = Visibility.Visible;
                 rightPanelPlay.Visibility = Visibility.Hidden;
+
                 mainButton.Content = installed ? "Update" : "Install";
                 mainButton.IsEnabled = installed || validInstallPath;
+
                 if (installed)
                 {
                     instProgress.Visibility = Visibility.Visible;
                     createShortcutCheckbox.Visibility = Visibility.Hidden;
                     instPath.Visibility = Visibility.Hidden;
+
                     instHelper3.Content = "Your client is out of date, an update is required";
+
                     instHelper1.Visibility = Visibility.Hidden;
                     instHelper2.Visibility = Visibility.Hidden;
                     instHelper4.Visibility = Visibility.Visible;
                     instHelper3.Visibility = Visibility.Visible;
-                } else
+                }
+                else
                 {
                     createShortcutCheckbox.Visibility = Visibility.Visible;
                     instProgress.Visibility = Visibility.Hidden;
                     instPath.Visibility = Visibility.Visible;
+
                     mainButton.IsEnabled = validInstallPath;
+
                     instHelper1.Visibility = Visibility.Visible;
                     instHelper2.Visibility = Visibility.Visible;
                     instHelper3.Visibility = Visibility.Hidden;
                     instHelper4.Visibility = Visibility.Hidden;
+
                     instHelper2.Content = "Locate the game";
                 }
             }
             else
             {
-                bool canPlay32 = Directory.Exists(Path.Combine(installPath, "Bin32"));
-                bool canPlay64 = Directory.Exists(Path.Combine(installPath, "Bin64"));
+                bool canPlay32 = Directory.Exists(
+                    Path.Combine(installPath, "Bin32")
+                );
+
+                bool canPlay64 = Directory.Exists(
+                    Path.Combine(installPath, "Bin64")
+                );
 
                 if (canPlay32 && !canPlay64)
                 {
                     settings.architecture = "32";
-                } else if(canPlay64 && !canPlay32) {
+                }
+                else if (canPlay64 && !canPlay32)
+                {
                     settings.architecture = "64";
                 }
 
@@ -674,6 +876,7 @@ namespace launcher
                 SaveSettings();
 
                 mainButton.Content = "Play";
+
                 rightPanelInstall.Visibility = Visibility.Hidden;
                 rightPanelPlay.Visibility = Visibility.Visible;
             }
@@ -683,10 +886,14 @@ namespace launcher
         {
             try
             {
-                if (File.Exists(folder + "\\Bin32\\Crysis.exe") || File.Exists(folder + "\\Bin64\\Crysis.exe"))
+                if (
+                    File.Exists(folder + "\\Bin32\\Crysis.exe") ||
+                    File.Exists(folder + "\\Bin64\\Crysis.exe")
+                )
                 {
                     return true;
                 }
+
                 return false;
             }
             catch (Exception)
@@ -694,17 +901,25 @@ namespace launcher
                 return false;
             }
         }
+
         string PromptFolder()
         {
             using (var dialog = new System.Windows.Forms.FolderBrowserDialog())
             {
                 System.Windows.Forms.DialogResult result = dialog.ShowDialog();
-                if (dialog.SelectedPath.Length == 0) return instPath.Text;
+
+                if (dialog.SelectedPath.Length == 0)
+                    return instPath.Text;
+
                 instPath.Text = dialog.SelectedPath;
+
                 string selPath = dialog.SelectedPath;
+
                 validInstallPath = VerifyFolder(selPath);
                 installPath = selPath;
+
                 UpdateUI();
+
                 return selPath;
             }
         }
@@ -712,32 +927,60 @@ namespace launcher
         void Play()
         {
             ProcessStartInfo startInfo = new ProcessStartInfo();
-            bool canPlay32 = Directory.Exists(Path.Combine(installPath, "Bin32"));
-            bool canPlay64 = Directory.Exists(Path.Combine(installPath, "Bin64"));
+
+            bool canPlay32 = Directory.Exists(
+                Path.Combine(installPath, "Bin32")
+            );
+
+            bool canPlay64 = Directory.Exists(
+                Path.Combine(installPath, "Bin64")
+            );
+
             if (!canPlay32 && !canPlay64)
             {
-                MessageBox.Show("Cannot find neither Bin32 nor Bin64 directories!", "Launcher error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Cannot find neither Bin32 nor Bin64 directories!",
+                    "Launcher error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 return;
             }
+
             bool play64 = settings.architecture == "64";
+
             if (play64 && !canPlay64)
             {
-                MessageBox.Show("Cannot find 64-bit executables!", "Launcher error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Cannot find 64-bit executables!",
+                    "Launcher error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 return;
             }
 
             if (!play64 && !canPlay32)
             {
-                MessageBox.Show("Cannot find 32-bit executables!", "Launcher error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Cannot find 32-bit executables!",
+                    "Launcher error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 return;
             }
 
             string targetArch = play64 ? "64" : "32";
 
             bool found = false;
-            foreach(var file in updateFiles)
+
+            foreach (var file in updateFiles)
             {
-                if(file.type == "exe" && file.arch == targetArch)
+                if (file.type == "exe" && file.arch == targetArch)
                 {
                     startInfo.FileName = file.path;
                     found = true;
@@ -747,102 +990,172 @@ namespace launcher
 
             if (!found)
             {
-                MessageBox.Show("Couldn't find client executable", "Launcher error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    "Couldn't find client executable",
+                    "Launcher error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error
+                );
+
                 return;
             }
 
-            string args = settings.renderer == "dx9" ? "-dx9" : "-dx10";
-            if(settings.handle != null && settings.token != null)
+            string args = settings.renderer == "dx9"
+                ? "-dx9"
+                : "-dx10";
+
+            if (settings.handle != null && settings.token != null)
             {
                 String handle = settings.handle;
-                if(handle.IndexOf(":") != -1)
+
+                if (handle.IndexOf(":") != -1)
                 {
                     String[] parts = handle.Split(':');
-                    if(parts.Length == 2)
+
+                    if (parts.Length == 2)
                     {
                         handle = parts[1];
-                        if(!IsOfficialMaster(parts[0]))
+
+                        if (!IsOfficialMaster(parts[0]))
                             handle += "@" + parts[0];
                     }
                 }
+
                 args += " +secu_login " + handle + " " + settings.token;
             }
 
             startInfo.Arguments = args;
             startInfo.WorkingDirectory = installPath;
+
             Process.Start(startInfo);
+
             Close();
         }
 
         bool CheckFiles(string path)
         {
             bool needsUpdate = false;
+
             for (int i = 0; i < updateFiles.Count; i++)
             {
                 var file = updateFiles[i];
-                var jointPath = Path.Combine(path, file.path.Replace('/', '\\'));
+
+                var jointPath = Path.Combine(
+                    path,
+                    file.path.Replace('/', '\\')
+                );
+
                 if (File.Exists(jointPath))
                     file.miss = file.hash != util.FileSHA256(jointPath);
                 else
                     file.miss = true;
-                if (file.miss) needsUpdate = true;
+
+                if (file.miss)
+                    needsUpdate = true;
             }
+
             return needsUpdate;
         }
 
-        async Task<bool> UpdateFiles(string path, Func<double, bool> progress = null, bool createShortcut = false)
+        async Task<bool> UpdateFiles(
+            string path,
+            Func<double, bool> progress = null,
+            bool createShortcut = false
+        )
         {
             try
             {
                 for (var i = 0; i < updateFiles.Count; i++)
                 {
                     var file = updateFiles[i];
-                    var jointPath = Path.Combine(path, file.path.Replace('/', '\\'));
-                    if (!file.miss) continue;
-                    var raw = await util.RawGET(file.url, (System.Net.DownloadProgressChangedEventArgs e) =>
-                    {
-                        if(progress != null)
+
+                    var jointPath = Path.Combine(
+                        path,
+                        file.path.Replace('/', '\\')
+                    );
+
+                    if (!file.miss)
+                        continue;
+
+                    var raw = await util.RawGET(
+                        file.url,
+                        (System.Net.DownloadProgressChangedEventArgs e) =>
                         {
-                            double part = 1.0 / (double)updateFiles.Count;
-                            double partialProgress = (double)e.BytesReceived / (double)e.TotalBytesToReceive;
-                            double totalProgress = (double)i / (double)updateFiles.Count + part * partialProgress;
-                            progress(totalProgress);
+                            if (progress != null)
+                            {
+                                double part = 1.0 / (double)updateFiles.Count;
+
+                                double partialProgress =
+                                    (double)e.BytesReceived /
+                                    (double)e.TotalBytesToReceive;
+
+                                double totalProgress =
+                                    (double)i / (double)updateFiles.Count +
+                                    part * partialProgress;
+
+                                progress(totalProgress);
+                            }
+
+                            return true;
                         }
-                        return true;
-                    });
-                    using (BinaryWriter binWriter = new BinaryWriter(File.Open(jointPath, FileMode.Create)))
+                    );
+
+                    using (BinaryWriter binWriter = new BinaryWriter(
+                        File.Open(jointPath, FileMode.Create)
+                    ))
                     {
                         binWriter.Write(raw);
                     }
                 }
+
                 var itself = Process.GetCurrentProcess().MainModule.FileName;
                 var that = Path.Combine(path, "CryMP-Launcher.exe");
+
                 if (itself != that)
                 {
-                    File.Copy(itself, Path.Combine(path, "CryMP-Launcher.exe"), true);
+                    File.Copy(
+                        itself,
+                        Path.Combine(path, "CryMP-Launcher.exe"),
+                        true
+                    );
                 }
+
                 if (createShortcut)
                 {
                     if (File.Exists(that))
                     {
                         try
                         {
-                            IWshRuntimeLibrary.WshShell shell = new IWshRuntimeLibrary.WshShell();
+                            IWshRuntimeLibrary.WshShell shell =
+                                new IWshRuntimeLibrary.WshShell();
+
                             object shDesktop = (object)"Desktop";
-                            string shortcutAddress = (string)shell.SpecialFolders.Item(ref shDesktop) + @"\Crysis Multiplayer.lnk";
-                            IWshRuntimeLibrary.IWshShortcut shortcut = (IWshRuntimeLibrary.IWshShortcut)shell.CreateShortcut(shortcutAddress);
+
+                            string shortcutAddress =
+                                (string)shell.SpecialFolders.Item(ref shDesktop) +
+                                @"\Crysis Multiplayer.lnk";
+
+                            IWshRuntimeLibrary.IWshShortcut shortcut =
+                                (IWshRuntimeLibrary.IWshShortcut)shell.CreateShortcut(
+                                    shortcutAddress
+                                );
+
                             shortcut.Description = "Crysis multiplayer launcher";
                             shortcut.TargetPath = that;
                             shortcut.WorkingDirectory = Path.GetDirectoryName(that);
+
                             shortcut.Save();
-                        } catch(Exception ex)
+                        }
+                        catch (Exception ex)
                         {
                             MessageBox.Show(ex.Message);
                         }
                     }
                 }
+
                 return true;
-            } catch (Exception ex)
+            }
+            catch (Exception ex)
             {
                 MessageBox.Show(ex.Message);
                 return false;
@@ -857,30 +1170,50 @@ namespace launcher
         async Task<bool> Login()
         {
             string master = await GetMaster();
+
             string nickname = loginEmail.Text;
-            if(loginEmail.Text.IndexOf(":") != -1)
+
+            if (loginEmail.Text.IndexOf(":") != -1)
             {
                 string[] parts = loginEmail.Text.Split(':');
-                if(parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 1)
+
+                if (parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 1)
                 {
                     master = parts[0];
                     nickname = parts[1];
                 }
             }
-            string response = await util.GET(ToEndpoint(master) + "/api/login?xml&hash=1&a=" + System.Web.HttpUtility.UrlEncode(nickname) + "&b=" + System.Web.HttpUtility.UrlEncode(loginPassword.Password));
+
+            string response = await util.GET(
+                ToEndpoint(master) +
+                "/api/login?xml&hash=1&a=" +
+                System.Web.HttpUtility.UrlEncode(nickname) +
+                "&b=" +
+                System.Web.HttpUtility.UrlEncode(loginPassword.Password)
+            );
+
             try
             {
                 var login = DeserializeXml<AuthResponse>(response);
+
                 settings.handle = login.nickname;
-                if (!IsOfficialMaster(master)) settings.handle = master + ":" + settings.handle;
+
+                if (!IsOfficialMaster(master))
+                    settings.handle = master + ":" + settings.handle;
+
                 settings.token = login.token;
+
                 SaveSettings();
+
                 return settings.handle != null;
-            } catch(Exception)
+            }
+            catch (Exception)
             {
                 settings.handle = null;
                 settings.token = null;
+
                 SaveSettings();
+
                 return false;
             }
         }
